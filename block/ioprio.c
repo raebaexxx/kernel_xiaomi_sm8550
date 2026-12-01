@@ -97,9 +97,9 @@ int ioprio_check_cap(int ioprio)
 	return 0;
 }
 
-#ifdef CONFIG_KSU_SUSFS
+#ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
 extern bool susfs_is_priority_uid_filtered(uid_t uid);
-#endif // #ifdef CONFIG_KSU_SUSFS
+#endif // #ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
 
 SYSCALL_DEFINE3(ioprio_set, int, which, int, who, int, ioprio)
 {
@@ -148,7 +148,7 @@ SYSCALL_DEFINE3(ioprio_set, int, which, int, who, int, ioprio)
 			if (!who)
 				user = current_user();
 			else
-#ifdef CONFIG_KSU_SUSFS
+#ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
 			{
 				if (current_uid().val >= 10000 && susfs_is_priority_uid_filtered(uid.val))
 					break;
@@ -156,8 +156,7 @@ SYSCALL_DEFINE3(ioprio_set, int, which, int, who, int, ioprio)
 			}
 #else
 				user = find_user(uid);
-#endif // #ifdef CONFIG_KSU_SUSFS
-
+#endif // #ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
 			if (!user)
 				break;
 
@@ -250,7 +249,7 @@ SYSCALL_DEFINE2(ioprio_get, int, which, int, who)
 			if (!who)
 				user = current_user();
 			else
-#ifdef CONFIG_KSU_SUSFS
+#ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
 			{
 				if (current_uid().val >= 10000 && susfs_is_priority_uid_filtered(uid.val))
 					break;
@@ -258,8 +257,7 @@ SYSCALL_DEFINE2(ioprio_get, int, which, int, who)
 			}
 #else
 				user = find_user(uid);
-#endif // #ifdef CONFIG_KSU_SUSFS
-
+#endif // #ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
 			if (!user)
 				break;
 

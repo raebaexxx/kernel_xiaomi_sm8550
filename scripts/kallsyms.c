@@ -213,6 +213,7 @@ static bool is_ignored_symbol(const char *name, char type)
 		"g_watch",
 		"get_avtab_node",
 		"get_pkg_from_apk_dir_path",
+		"get_sid",
 		"get_user_arg_ptr",
 		"getenforce",
 		"handle_sepolicy",
@@ -663,9 +664,19 @@ static bool is_ignored_symbol(const char *name, char type)
 	const char * const *p;
 
 	if (ksu_susfs_symbol_hide)
-		for (p = ksu_susfs_prefixes; *p; p++)
-			if (!strncmp(name, *p, strlen(*p)))
+		for (p = ksu_susfs_prefixes; *p; p++) {
+			size_t len = strlen(*p);
+
+			if (strncmp(name, *p, len))
+				continue;
+			/*
+			 * Single-character entries (e.g. "g") would match every
+			 * symbol sharing that first letter, so match them only
+			 * exactly or with a compiler-generated ".N" suffix.
+			 */
+			if (len > 1 || name[len] == '\0' || name[len] == '.')
 				return true;
+		}
 
 	for (p = ignored_symbols; *p; p++)
 		if (!strcmp(name, *p))

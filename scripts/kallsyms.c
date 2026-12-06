@@ -137,7 +137,6 @@ static bool is_ignored_symbol(const char *name, char type)
 		"allowed_for_su",
 		"allowlist_mutex",
 		"always_allow",
-		"anon_inode_mnt",
 		"anon_ksu_fops",
 		"anon_ksu_ioctl",
 		"anon_ksu_release",
@@ -153,7 +152,6 @@ static bool is_ignored_symbol(const char *name, char type)
 		"cached_su_sid",
 		"cached_zygote_sid",
 		"check_argv",
-		"check_block",
 		"copy_config_to_buf",
 		"default_non_root_profile",
 		"default_non_root_profile.0",
@@ -198,8 +196,6 @@ static bool is_ignored_symbol(const char *name, char type)
 		"feature_handlers",
 		"feature_mutex",
 		"feature_names",
-		"filenametr_cmp",
-		"filenametr_hash",
 		"find_kernel_symbol_exact",
 		"find_kernel_symbol_exact_cb",
 		"fops_proxy",
@@ -213,7 +209,6 @@ static bool is_ignored_symbol(const char *name, char type)
 		"g_watch",
 		"get_avtab_node",
 		"get_pkg_from_apk_dir_path",
-		"get_user_arg_ptr",
 		"getenforce",
 		"handle_sepolicy",
 		"initialize_fake_status",
@@ -704,10 +699,12 @@ static bool is_ignored_symbol(const char *name, char type)
 	static const char * const ksu_susfs_exact[] = {
 		"boot_completed",
 		"cfi_suffix",
+		"check_block",
 		"disable_spoof",
 		"do_get_hook_mode",
 		"do_get_version_tag",
 		"get_sid",
+		"get_user_arg_ptr_local",
 		"my_setprocattr",
 		"my_write_access",
 		"my_write_context",
@@ -717,6 +714,21 @@ static bool is_ignored_symbol(const char *name, char type)
 		"scan_call_to",
 		"su_sid",
 		"throne_thread",
+		NULL
+	};
+
+	/*
+	 * Static KernelSU-Next copies of functions/variables that the kernel
+	 * defines under the same name. Full LTO links KernelSU after fs/ and
+	 * security/, so the KernelSU copy is the one renamed to "name.N"; hide
+	 * only that one and keep the kernel's own symbol visible.
+	 */
+	static const char * const ksu_susfs_suffixed[] = {
+		"anon_inode_mnt",
+		"context_struct_compute_av",
+		"filenametr_cmp",
+		"filenametr_hash",
+		"get_user_arg_ptr",
 		NULL
 	};
 
@@ -785,9 +797,16 @@ static bool is_ignored_symbol(const char *name, char type)
 			/*
 			 * Single-character entries (e.g. "g") would match every
 			 * symbol sharing that first letter, so match them only
-			 * exactly or with a compiler-generated ".N" suffix.
+			 * exactly or with a compiler-generated ".N" suffix. The
+			 * kernel also has static "g" attribute arrays (e.g.
+			 * kernel/power/main.c) in .data, while the KernelSU/susfs
+			 * ones are uninitialized fsnotify_group pointers, so also
+			 * require a .bss symbol.
 			 */
-			if (len > 1 || name[len] == '\0' || name[len] == '.')
+			if (len > 1)
+				return true;
+			if ((name[len] == '\0' || name[len] == '.') &&
+			    toupper(type) == 'B')
 				return true;
 		}
 
@@ -797,6 +816,15 @@ static bool is_ignored_symbol(const char *name, char type)
 
 			if (!strncmp(name, *p, len) &&
 			    (name[len] == '\0' || name[len] == '.'))
+				return true;
+		}
+
+	if (ksu_susfs_symbol_hide)
+		for (p = ksu_susfs_suffixed; *p; p++) {
+			size_t len = strlen(*p);
+
+			if (!strncmp(name, *p, len) && name[len] == '.' &&
+			    isdigit((unsigned char)name[len + 1]))
 				return true;
 		}
 

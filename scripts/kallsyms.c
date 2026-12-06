@@ -213,7 +213,6 @@ static bool is_ignored_symbol(const char *name, char type)
 		"g_watch",
 		"get_avtab_node",
 		"get_pkg_from_apk_dir_path",
-		"get_sid",
 		"get_user_arg_ptr",
 		"getenforce",
 		"handle_sepolicy",
@@ -604,6 +603,120 @@ static bool is_ignored_symbol(const char *name, char type)
 		"volumedown_pressed_count",
 		"susfs_fake_bootconfig_value",
 		"susfs_bootconfig_fake_list",
+		/* KernelSU-Next (pershoot) and susfs symbols missing from the list above */
+		"OPEN_REDIRECT_HLIST",
+		"SUS_KSTAT_HLIST",
+		"__initcall__kmod_kernelsu__",
+		"__initstub__kmod_kernelsu__",
+		"avc_spoof_feature_get",
+		"avc_spoof_feature_set",
+		"avc_spoof_handler",
+		"compat_sulog_buf",
+		"compat_sulog_idx",
+		"compat_sulog_lock",
+		"context_struct_compute_av._rs",
+		"context_struct_compute_av_fn",
+		"dec_rlimit_ucounts_fn",
+		"defex_cred_helpers_available",
+		"defex_enforce_hooked",
+		"defex_enforce_kprobe",
+		"defex_get_task_creds",
+		"defex_set_task_creds",
+		"inc_rlimit_ucounts_fn",
+		"kallsyms_on_each_symbol_fn",
+		"kdp_assign_pgd_fn",
+		"kdp_usecount_dec_and_test_fn",
+		"ksu_app_profile_init",
+		"ksu_avc_spoof_disable",
+		"ksu_avc_spoof_enable",
+		"ksu_avc_spoof_exit",
+		"ksu_avc_spoof_init",
+		"ksu_avc_spoof_late_init",
+		"ksu_compat_sulog",
+		"ksu_execve_hook_ksud",
+		"ksu_execveat_hook_ksud",
+		"ksu_free_mark",
+		"ksu_handle_slow_avc_audit",
+		"ksu_handle_toolkit_reboot",
+		"ksu_late_loaded",
+		"ksu_lsm_hook",
+		"ksu_lsm_unhook",
+		"ksu_module_blacklist_add",
+		"ksu_patch_text",
+		"ksu_policydb_fixup_len",
+		"ksu_register_lsm_hook",
+		"ksu_samsung_defex_exit",
+		"ksu_samsung_defex_init",
+		"ksu_samsung_defex_pre_handler",
+		"ksu_samsung_defex_sync_current",
+		"ksu_samsung_device_detected",
+		"ksu_samsung_kdp_commit_creds",
+		"ksu_samsung_kdp_exit",
+		"ksu_samsung_kdp_init",
+		"ksu_samsung_kdp_put_cred",
+		"ksu_samsung_rkp_exit",
+		"ksu_samsung_rkp_init",
+		"ksu_selinux_hide_enable",
+		"ksu_selinux_hide_keep_backup",
+		"ksu_sulog_flatten_argv",
+		"ksu_sulog_handle_compat_dump",
+		"ksu_toolkit_uname_reset",
+		"ksu_unregister_lsm_hook",
+		"ksuver_override",
+		"prepare_ro_creds_fn",
+		"samsung_kdp_commit_worker",
+		"samsung_kdp_enabled",
+		"security_compute_av_user_with_policy",
+		"security_context_to_sid_with_policy",
+		"security_dump_masked_av_fn",
+		"security_sid_to_context_with_policy",
+		"slow_avc_audit_kp",
+		"slow_avc_audit_pre_handler",
+		"susfs_add_open_redirect",
+		"susfs_add_sus_kstat",
+		"susfs_is_inode_sus_kstat",
+		"susfs_mark_inode_sus_kstat",
+		"susfs_mutex_lock_open_redirect",
+		"susfs_mutex_lock_sus_kstat",
+		"susfs_open_redirect_spoof_do_proc_readlink",
+		"susfs_open_redirect_spoof_do_sys_openat",
+		"susfs_open_redirect_spoof_show_map_vma_srcu",
+		"susfs_open_redirect_spoof_vfs_readlink",
+		"susfs_set_sid",
+		"susfs_srcu_open_redirect",
+		"susfs_sus_kstat_spoof_generic_fillattr",
+		"susfs_sus_kstat_spoof_inotify_fdinfo",
+		"susfs_sus_kstat_spoof_proc_fd_seq_show",
+		"susfs_sus_kstat_spoof_show_map_vma",
+		"susfs_sus_kstat_spoof_vfs_statfs",
+		"susfs_update_sus_kstat",
+		"throne_tracker_thread",
+		"toolkit_orig_release",
+		"toolkit_orig_version",
+		NULL
+	};
+
+	/*
+	 * KernelSU-Next (pershoot) symbols whose names are too short or generic
+	 * to prefix-match safely: matched exactly or with a compiler-generated
+	 * ".N"/".cfi_jt" suffix.
+	 */
+	static const char * const ksu_susfs_exact[] = {
+		"boot_completed",
+		"cfi_suffix",
+		"disable_spoof",
+		"do_get_hook_mode",
+		"do_get_version_tag",
+		"get_sid",
+		"my_setprocattr",
+		"my_write_access",
+		"my_write_context",
+		"phys_from_virt",
+		"priv_app_sid",
+		"release_perm_data",
+		"scan_call_to",
+		"su_sid",
+		"throne_thread",
 		NULL
 	};
 
@@ -675,6 +788,15 @@ static bool is_ignored_symbol(const char *name, char type)
 			 * exactly or with a compiler-generated ".N" suffix.
 			 */
 			if (len > 1 || name[len] == '\0' || name[len] == '.')
+				return true;
+		}
+
+	if (ksu_susfs_symbol_hide)
+		for (p = ksu_susfs_exact; *p; p++) {
+			size_t len = strlen(*p);
+
+			if (!strncmp(name, *p, len) &&
+			    (name[len] == '\0' || name[len] == '.'))
 				return true;
 		}
 
